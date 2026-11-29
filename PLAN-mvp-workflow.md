@@ -2,7 +2,7 @@
 
 Репозиторий сейчас только [README.md](README.md) и [SPEC-mvp-v0.0.1.md](SPEC-mvp-v0.0.1.md). Код по SPEC ещё не писали. После подтверждения плана workflow пишется в [.bb/workflows/implement-mvp.js](.bb/workflows/implement-mvp.js), валидируется и запускается в фоне. SPEC не переписываем и `docs/SPEC.md` не создаём.
 
-Провайдер только Cursor (`acp-cursor`). Pi и Timeweb не используем. Реализация: `model: "composer-2.5"`, `reasoningLevel: "medium"` (у Composer 2.5 только этот уровень). Финальная сверка со SPEC: `model: "grok-4.7"`, `reasoningLevel: "medium"`. Модель есть в каталоге Cursor, в общем списке она скрыта и находится запросом `--selected-model grok-4.7`.
+Провайдер только Cursor (`acp-cursor`). Pi и Timeweb не используем. Реализация: `model: "composer-2.5"`, `reasoningLevel: "medium"` (у Composer 2.5 только этот уровень). Финальная сверка со SPEC: Cursor `grok-4.7` / `medium`. Модель в списке More, в каталоге она selected-only. Явный кортеж в скрипте workflow её не видит, поэтому агент аудита модель не указывает и наследует этот тред: проектный дефолт уже `acp-cursor` / `grok-4.7` / `medium`.
 
 ## Как устроен прогон
 
