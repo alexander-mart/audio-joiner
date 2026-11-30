@@ -86,5 +86,9 @@ path.write_text(text.replace(needle, activity + "    " + needle, 1))
 PY
 fi
 
+# Google's SDK repository has platform 36. Tauri 2.13's template still asks for 37.
+find src-tauri/gen/android -type f \( -name '*.kts' -o -name '*.gradle' -o -name '*.properties' \) \
+  -exec sed -i 's/compileSdk = 37/compileSdk = 36/g; s/targetSdk = 37/targetSdk = 36/g' {} +
+
 rm -rf "$SAVE"
 echo "Android project ready"
