@@ -1,16 +1,17 @@
 # Context
 
 ## Goal
-Правило процесса агентов лежит в git и на origin.
+Процесс агентов и файл состояния лежат на origin/main.
 
 ## Modified Files
-- `.cursor/rules/workflow.mdc`: канонический процесс (контекст, handoff, параллельные правки, коммиты через Composer 2.5). Коммит `dcbb4c1`.
+- `.cursor/rules/workflow.mdc`: канонический процесс. Коммит `dcbb4c1`.
+- `docs/CONTEXT.md`: handoff. Первый коммит файла — `cd55cc8`.
 
 ## Decisions
-Сабагенты для коммитов: `acp-cursor` / `composer-2.5` / `medium`. Сначала пушатся прочие локальные изменения, затем отдельно этот файл правила. Сценарий workflow в `.bb/` в репозиторий не входит.
+Коммиты делают сабагенты `acp-cursor` / `composer-2.5` / `medium`. Сначала прочие локальные изменения, затем отдельно файл правила. Сценарии в `.bb/workflows/` в репозиторий не входят.
 
 ## Current State
-`main` и `origin/main` на `dcbb4c1`. Workflow `wfr_2c1b781e-6a21-4620-8ff8-25b54922f7bd` завершился успешно: других файлов для первого коммита не было. Неотслеживаемый локальный файл: `.bb/workflows/commit-then-rule.js`.
+`main` и `origin/main` на `cd55cc8`. Поверх правила лежит `4613ee6` (сохранение ABI APK) и `cd55cc8`. Workflow `wfr_bd05b915-9b91-43c6-9990-2f9bcdbaa66c` запушил этот файл. Локально неотслеживаемые только `.bb/workflows/commit-context.js` и `.bb/workflows/commit-then-rule.js`.
 
 ## Next Step
-Дальше агенты следуют `.cursor/rules/workflow.mdc`. Этот файл состояния коммитит отдельный сабагент Composer 2.5.
+Открытого шага нет. Следующая задача идёт по `.cursor/rules/workflow.mdc`.
