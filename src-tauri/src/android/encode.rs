@@ -85,15 +85,23 @@ fn lame_encode_mp3_file(
         return Err(AndroidAudioError::Lame("only mono speech MP3 is supported".into()));
     }
 
+    let brate = match bitrate_kbps {
+        64 => Bitrate::Kbps64,
+        other => {
+            return Err(AndroidAudioError::Lame(format!(
+                "unsupported MP3 bitrate {other} kbps"
+            )))
+        }
+    };
     let mut encoder = Builder::new()
+        .ok_or_else(|| AndroidAudioError::Lame("lame_init failed".into()))?
+        .with_num_channels(1)
         .map_err(|e| AndroidAudioError::Lame(e.to_string()))?
-        .set_num_channels(1)
+        .with_sample_rate(sample_rate)
         .map_err(|e| AndroidAudioError::Lame(e.to_string()))?
-        .set_sample_rate(sample_rate)
+        .with_brate(brate)
         .map_err(|e| AndroidAudioError::Lame(e.to_string()))?
-        .set_brate(Bitrate::Kbps(bitrate_kbps))
-        .map_err(|e| AndroidAudioError::Lame(e.to_string()))?
-        .set_quality(Quality::Good)
+        .with_quality(Quality::Good)
         .map_err(|e| AndroidAudioError::Lame(e.to_string()))?
         .build()
         .map_err(|e| AndroidAudioError::Lame(e.to_string()))?;
@@ -106,14 +114,15 @@ fn lame_encode_mp3_file(
     let mut mp3_out = Vec::new();
     let input = MonoPcm(&samples);
     mp3_out.reserve(mp3lame_encoder::max_required_buffer_size(input.0.len()));
-    encoder
+    let encoded = encoder
         .encode(input, mp3_out.spare_capacity_mut())
         .map_err(|e| AndroidAudioError::Lame(e.to_string()))?;
     unsafe {
-        let encoded = encoder.flush::<FlushNoGap>(mp3_out.spare_capacity_mut())
+        mp3_out.set_len(mp3_out.len() + encoded);
+        let flushed = encoder
+            .flush::<FlushNoGap>(mp3_out.spare_capacity_mut())
             .map_err(|e| AndroidAudioError::Lame(e.to_string()))?;
-        let len = mp3_out.len().saturating_add(encoded);
-        mp3_out.set_len(len);
+        mp3_out.set_len(mp3_out.len() + flushed);
     }
 
     let mut file = File::create(out_path)?;
