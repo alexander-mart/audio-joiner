@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Audio Joiner</string>
+    <string name="share_reject_generic">Only MP3 and M4A/AAC audio can be imported.</string>
+    <string name="share_decode_failed">This device cannot decode that audio format.</string>
+    <string name="share_copy_failed">Could not copy the shared file into the app.</string>
+</resources>
