@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 
-use crate::audio::metadata::SPEECH_SAMPLE_RATE;
+use crate::audio::SPEECH_SAMPLE_RATE;
 
 use super::error::AndroidAudioError;
 

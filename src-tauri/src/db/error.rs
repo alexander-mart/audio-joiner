@@ -26,7 +26,8 @@ impl fmt::Display for DbError {
 impl std::error::Error for DbError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            DbError::Io(e) | DbError::Sqlite(e) => Some(e),
+            DbError::Io(e) => Some(e),
+            DbError::Sqlite(e) => Some(e),
             _ => None,
         }
     }

@@ -9,8 +9,9 @@ use chrono::{DateTime, Local, NaiveDate, SecondsFormat};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
-use crate::audio::manifest::{default_manifest_path, format_join_manifest, ManifestLine};
-use crate::audio::{AudioPipeline, JoinSegment};
+use crate::audio::{
+    default_manifest_path, format_join_manifest, AudioPipeline, JoinSegment, ManifestLine,
+};
 use crate::db::{Database, DbError, NewNote, NoteImportOutcome};
 use crate::db::{JoinPartSnapshot, NewJoin, Topic};
 use crate::plan::{

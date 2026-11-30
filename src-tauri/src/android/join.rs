@@ -1,8 +1,9 @@
 use std::fs;
 use std::path::Path;
 
-use crate::audio::manifest::{write_join_manifest, ManifestLine};
-use crate::audio::metadata::{SILENCE_BETWEEN_NOTES_SEC, SPEECH_SAMPLE_RATE};
+use crate::audio::{
+    write_join_manifest, ManifestLine, SILENCE_BETWEEN_NOTES_SEC, SPEECH_SAMPLE_RATE,
+};
 use crate::audio::JoinSegment;
 
 use super::encode::{encode_mono_pcm_to_mp3, interleave_silence_pcm};

@@ -256,7 +256,14 @@ impl OpenAccumulator {
     }
 
     fn drain_closed(&mut self) -> ProposedChunk {
-        self.into_chunk(true)
+        let parts = std::mem::take(&mut self.parts);
+        let total_duration_secs = chunk_total_duration(&parts, self.silence_secs);
+        self.total_duration_secs = 0.0;
+        ProposedChunk {
+            closed: true,
+            parts,
+            total_duration_secs,
+        }
     }
 
     fn into_chunk(self, closed: bool) -> ProposedChunk {

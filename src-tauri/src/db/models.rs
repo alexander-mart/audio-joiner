@@ -62,7 +62,7 @@ pub struct NewNote<'a> {
     pub copy_path: &'a str,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct NewJoin<'a> {
     pub built_at: &'a str,
     pub topic_id: &'a str,
