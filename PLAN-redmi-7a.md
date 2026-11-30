@@ -8,9 +8,7 @@ Redmi 7A (pine, Snapdragon 439) имеет 64-битный процессор, �
 
 - Версия 0.1.1, `versionCode` 2.
 - Rust-цели: `armv7-linux-androideabi` и `aarch64-linux-android`. Init запоминает установленные цели, поэтому armv7 ставится до `scripts/prepare-android-ci.sh`.
-- Два подписанных APK:
-  - `audio-joiner-0.1.1-armeabi-v7a.apk` — Redmi 7A и другие 32-битные телефоны.
-  - `audio-joiner-0.1.1-arm64-v8a.apk` — 64-битные.
+- Один подписанный APK `audio-joiner-0.1.1.apk`. Tauri кладёт обе архитектуры в `universal` release: `lib/armeabi-v7a` для Redmi 7A и `lib/arm64-v8a` для 64-битных телефонов. Сборка падает, если любой из двух `.so` нет в пакете.
 - Ключ подписи по-прежнему новый на каждую сборку. Уже стоящую копию Android попросит удалить перед обновлением. На Redmi 7A старой установки нет.
 
 ## Где собирать

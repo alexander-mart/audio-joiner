@@ -74,34 +74,29 @@ jobs:
           npm run tauri -- android build --target armv7 --apk --ci
           npm run tauri -- android build --target aarch64 --apk --ci
 
-      - name: Sign the APKs
+      - name: Sign the APK
         id: apk
         if: steps.cloud.outputs.skip != 'true'
         run: |
           set -eu
+          unsigned=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
+          test -s "$unsigned"
+          unzip -l "$unsigned" | grep -q 'lib/armeabi-v7a/libaudio_joiner_lib.so'
+          unzip -l "$unsigned" | grep -q 'lib/arm64-v8a/libaudio_joiner_lib.so'
           ks="$RUNNER_TEMP/audio-joiner.keystore"
           keytool -genkeypair -keystore "$ks" -storepass audiojoiner -keypass audiojoiner \
             -alias audiojoiner -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Audio Joiner, O=Audio Joiner"
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -n 1)
-          sign_one() {
-            flavor="$1"
-            outname="$2"
-            unsigned=$(find src-tauri/gen/android/app/build/outputs/apk/"$flavor" -name '*unsigned*.apk' | head -n 1)
-            test -n "$unsigned"
-            out="$RUNNER_TEMP/$outname"
-            "$signer" sign --ks "$ks" --ks-pass pass:audiojoiner --key-pass pass:audiojoiner \
-              --out "$out" "$unsigned"
-            "$signer" verify "$out"
-            ls -lh "$unsigned" "$out" >&2
-            printf '%s\n' "$out"
-          }
-          armv7=$(sign_one arm audio-joiner-0.1.1-armeabi-v7a.apk)
-          arm64=$(sign_one arm64 audio-joiner-0.1.1-arm64-v8a.apk)
-          echo "armv7=$armv7" >> "$GITHUB_OUTPUT"
-          echo "arm64=$arm64" >> "$GITHUB_OUTPUT"
+          out="$RUNNER_TEMP/audio-joiner-0.1.1.apk"
+          "$signer" sign --ks "$ks" --ks-pass pass:audiojoiner --key-pass pass:audiojoiner \
+            --out "$out" "$unsigned"
+          "$signer" verify "$out"
+          test -s "$out"
+          ls -lh "$unsigned" "$out"
+          echo "path=$out" >> "$GITHUB_OUTPUT"
 
-      - name: Publish the APKs
+      - name: Publish the APK
         if: steps.cloud.outputs.skip != 'true'
         uses: softprops/action-gh-release@v2
         with:
@@ -110,10 +105,9 @@ jobs:
           body: |
             Audio Joiner 0.1.1.
 
-            Redmi 7A (and other 32-bit Android 10 phones) need audio-joiner-0.1.1-armeabi-v7a.apk. The arm64 file is for 64-bit phones. Native libraries are compressed so Android 10 can install the package. A later build uses a new key, so Android will ask to remove this install before an update. Tests are not part of this build.
-          files: |
-            ${{ steps.apk.outputs.armv7 }}
-            ${{ steps.apk.outputs.arm64 }}
+            One APK with armeabi-v7a and arm64-v8a. Redmi 7A needs the 32-bit library; 64-bit phones use the other. Native libraries are compressed so Android 10 can install the package. A later build uses a new key, so Android will ask to remove this install before an update. Tests are not part of this build.
+          files: ${{ steps.apk.outputs.path }}
+          fail_on_unmatched_files: true
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
