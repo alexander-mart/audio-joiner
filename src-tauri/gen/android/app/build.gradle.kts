@@ -15,6 +15,11 @@ val tauriProperties = Properties().apply {
 }
 
 android {
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
     compileSdk = 36
     namespace = "com.audiojoiner.app"
     defaultConfig {
@@ -25,7 +30,7 @@ android {
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
         }
     }
     buildTypes {

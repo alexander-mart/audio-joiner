@@ -5,6 +5,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 
+# `tauri android init` bakes the installed Rust targets into RustPlugin.kt.
+# Redmi 7A ships a 32-bit userspace, so armv7 must be present before init.
+rustup target list --installed | grep -qx 'armv7-linux-androideabi'
+rustup target list --installed | grep -qx 'aarch64-linux-android'
+
 PKG_REL=app/src/main/java/com/audiojoiner/app
 SAVE=$(mktemp -d)
 mkdir -p "$SAVE"
@@ -89,6 +94,31 @@ fi
 # Google's SDK repository has platform 36. Tauri 2.13's template still asks for 37.
 find src-tauri/gen/android -type f \( -name '*.kts' -o -name '*.gradle' -o -name '*.properties' \) \
   -exec sed -i 's/compileSdk = 37/compileSdk = 36/g; s/targetSdk = 37/targetSdk = 36/g' {} +
+
+plugin=src-tauri/gen/android/buildSrc/src/main/kotlin/RustPlugin.kt
+grep -q 'armeabi-v7a' "$plugin"
+grep -q 'arm64-v8a' "$plugin"
+
+# AGP 8.7 stores .so files uncompressed and 16 KB aligned. Android 10 then
+# rejects the package. Compress them and let the installer extract them.
+python3 - <<'PY'
+from pathlib import Path
+path = Path("src-tauri/gen/android/app/build.gradle.kts")
+text = path.read_text()
+if "useLegacyPackaging" not in text:
+    needle = "android {\n"
+    insert = (
+        "android {\n"
+        "    packaging {\n"
+        "        jniLibs {\n"
+        "            useLegacyPackaging = true\n"
+        "        }\n"
+        "    }\n"
+    )
+    if needle not in text:
+        raise SystemExit("app/build.gradle.kts has no android block")
+    path.write_text(text.replace(needle, insert, 1))
+PY
 
 rm -rf "$SAVE"
 echo "Android project ready"

@@ -26,7 +26,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android
+          targets: aarch64-linux-android,armv7-linux-androideabi
 
       - uses: android-actions/setup-android@v3
         with:
@@ -51,40 +51,69 @@ jobs:
       - name: Generate the Tauri Android project
         run: sh scripts/prepare-android-ci.sh
 
-      - name: Build arm64 release APK
-        run: npm run tauri -- android build --target aarch64 --apk --ci
-
-      - name: Sign the APK
-        id: apk
+      - name: Skip when the cloud PC already published this tag
+        id: cloud
+        if: github.event_name == 'push'
         run: |
           set -eu
-          unsigned=$(find src-tauri/gen/android/app/build/outputs/apk -name '*unsigned*.apk' | head -n 1)
-          test -n "$unsigned"
+          sleep 20
+          tag="${GITHUB_REF_NAME}"
+          body=$(gh release view "$tag" --json body --jq .body 2>/dev/null || true)
+          if printf '%s' "$body" | grep -F 'Built on host_tpn2tieq5h'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build release APKs
+        if: steps.cloud.outputs.skip != 'true'
+        run: |
+          set -eu
+          npm run tauri -- android build --target armv7 --apk --ci
+          npm run tauri -- android build --target aarch64 --apk --ci
+
+      - name: Sign the APKs
+        id: apk
+        if: steps.cloud.outputs.skip != 'true'
+        run: |
+          set -eu
           ks="$RUNNER_TEMP/audio-joiner.keystore"
           keytool -genkeypair -keystore "$ks" -storepass audiojoiner -keypass audiojoiner \
             -alias audiojoiner -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Audio Joiner, O=Audio Joiner"
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -n 1)
-          out="$RUNNER_TEMP/audio-joiner-0.1.0-arm64.apk"
-          "$signer" sign --ks "$ks" --ks-pass pass:audiojoiner --key-pass pass:audiojoiner \
-            --out "$out" "$unsigned"
-          "$signer" verify "$out"
-          echo "path=$out" >> "$GITHUB_OUTPUT"
-          ls -lh "$unsigned" "$out"
+          sign_one() {
+            flavor="$1"
+            outname="$2"
+            unsigned=$(find src-tauri/gen/android/app/build/outputs/apk/"$flavor" -name '*unsigned*.apk' | head -n 1)
+            test -n "$unsigned"
+            out="$RUNNER_TEMP/$outname"
+            "$signer" sign --ks "$ks" --ks-pass pass:audiojoiner --key-pass pass:audiojoiner \
+              --out "$out" "$unsigned"
+            "$signer" verify "$out"
+            ls -lh "$unsigned" "$out" >&2
+            printf '%s\n' "$out"
+          }
+          armv7=$(sign_one arm audio-joiner-0.1.1-armeabi-v7a.apk)
+          arm64=$(sign_one arm64 audio-joiner-0.1.1-arm64-v8a.apk)
+          echo "armv7=$armv7" >> "$GITHUB_OUTPUT"
+          echo "arm64=$arm64" >> "$GITHUB_OUTPUT"
 
-      - name: Remove the unsigned APK from the release
-        run: gh release delete-asset v0.1.0 app-universal-release-unsigned.apk --yes --repo "$GITHUB_REPOSITORY" || true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish the APK
+      - name: Publish the APKs
+        if: steps.cloud.outputs.skip != 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.0' }}
-          name: Audio Joiner ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.0' }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.1' }}
+          name: Audio Joiner ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.1' }}
           body: |
-            Arm64 APK for Audio Joiner 0.1.0. Signed in CI so it can be sideloaded. A later build uses a new key, so Android will ask to remove this install before an update. Tests are not part of this build.
-          files: ${{ steps.apk.outputs.path }}
+            Audio Joiner 0.1.1.
+
+            Redmi 7A (and other 32-bit Android 10 phones) need audio-joiner-0.1.1-armeabi-v7a.apk. The arm64 file is for 64-bit phones. Native libraries are compressed so Android 10 can install the package. A later build uses a new key, so Android will ask to remove this install before an update. Tests are not part of this build.
+          files: |
+            ${{ steps.apk.outputs.armv7 }}
+            ${{ steps.apk.outputs.arm64 }}
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -7,7 +7,7 @@ Built with **Tauri 2**, **Svelte 5**, **Vite**, **TypeScript**, **Tailwind CSS 4
 ## Platforms (MVP)
 
 - **Linux** — drag and drop MP3 or M4A/AAC files; uses system `ffmpeg` and `ffprobe` for decode/join/encode.
-- **Android (arm64)** — appears in the recorder share sheet; accepts share intents for audio files.
+- **Android (arm64 and armeabi-v7a)** — appears in the recorder share sheet; accepts share intents for audio files. Redmi 7A needs the armeabi-v7a APK.
 
 ## Features (MVP)
 
