@@ -95,7 +95,9 @@ fi
 find src-tauri/gen/android -type f \( -name '*.kts' -o -name '*.gradle' -o -name '*.properties' \) \
   -exec sed -i 's/compileSdk = 37/compileSdk = 36/g; s/targetSdk = 37/targetSdk = 36/g' {} +
 
-plugin=src-tauri/gen/android/buildSrc/src/main/kotlin/RustPlugin.kt
+# Tauri 2.13 writes this file under the app package path, not the template path.
+plugin=$(find src-tauri/gen/android -name RustPlugin.kt -print -quit)
+test -n "$plugin"
 grep -q 'armeabi-v7a' "$plugin"
 grep -q 'arm64-v8a' "$plugin"
 
