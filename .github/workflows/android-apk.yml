@@ -54,14 +54,28 @@ jobs:
       - name: Build arm64 release APK
         run: npm run tauri -- android build --target aarch64 --apk --ci
 
-      - name: Collect the APK
+      - name: Sign the APK
         id: apk
         run: |
           set -eu
-          apk=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n 1)
-          test -n "$apk"
-          echo "path=$apk" >> "$GITHUB_OUTPUT"
-          ls -lh "$apk"
+          unsigned=$(find src-tauri/gen/android/app/build/outputs/apk -name '*unsigned*.apk' | head -n 1)
+          test -n "$unsigned"
+          ks="$RUNNER_TEMP/audio-joiner.keystore"
+          keytool -genkeypair -keystore "$ks" -storepass audiojoiner -keypass audiojoiner \
+            -alias audiojoiner -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Audio Joiner, O=Audio Joiner"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -n 1)
+          out="$RUNNER_TEMP/audio-joiner-0.1.0-arm64.apk"
+          "$signer" sign --ks "$ks" --ks-pass pass:audiojoiner --key-pass pass:audiojoiner \
+            --out "$out" "$unsigned"
+          "$signer" verify "$out"
+          echo "path=$out" >> "$GITHUB_OUTPUT"
+          ls -lh "$unsigned" "$out"
+
+      - name: Remove the unsigned APK from the release
+        run: gh release delete-asset v0.1.0 app-universal-release-unsigned.apk --yes --repo "$GITHUB_REPOSITORY" || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish the APK
         uses: softprops/action-gh-release@v2
@@ -69,8 +83,7 @@ jobs:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.0' }}
           name: Audio Joiner ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.0' }}
           body: |
-            Linux package and arm64 APK for Audio Joiner 0.1.0.
-            The APK is signed by the CI debug key, so it installs as a sideload. Tests are not part of this build.
+            Arm64 APK for Audio Joiner 0.1.0. Signed in CI so it can be sideloaded. A later build uses a new key, so Android will ask to remove this install before an update. Tests are not part of this build.
           files: ${{ steps.apk.outputs.path }}
           make_latest: true
         env:
