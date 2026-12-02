@@ -27,4 +27,4 @@ wry 0.58.2 эту переменную сам не выставляет. WebKit 
 
 ## Workflow
 
-Скрипт: [.bb/workflows/fix-linux-black-screen.js](.bb/workflows/fix-linux-black-screen.js). Оба воркера — Cursor `acp-cursor` / `composer-2.5` / `medium`. Фазы Fix, затем Verify, строго по очереди: второй воркер собирает то, что записал первый. Параллели нет, файлы пересекаются. Не коммитить и не пушить.
+Скрипт: [.bb/workflows/fix-linux-black-screen.js](../.bb/workflows/fix-linux-black-screen.js). Оба воркера — Cursor `acp-cursor` / `composer-2.5` / `medium`. Фазы Fix, затем Verify, строго по очереди: второй воркер собирает то, что записал первый. Параллели нет, файлы пересекаются. Не коммитить и не пушить.

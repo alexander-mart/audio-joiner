@@ -28,7 +28,7 @@ const pieceSchema = {
 
 const rules =
   "Workspace is /home/person/p/audio-joiner on machine pc. " +
-  "Read SPEC-mvp-v0.0.1.md and PLAN-mvp-workflow.md before editing. " +
+  "Read SPEC-mvp-v0.0.1.md and docs/PLAN-mvp-workflow.md before editing. " +
   "The SPEC is Russian. User-facing UI copy is English. " +
   "Do not create docs/SPEC.md. Do not implement phase 2: no 1.3x speed, no Piper TTS, no transcription, no accounts, no sync, no Windows, no PWA. " +
   "Do not commit or push. Do not run npm, pnpm, cargo, rustc, ffmpeg, or tauri on this machine. Write source files only. " +

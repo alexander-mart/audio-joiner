@@ -1,17 +1,17 @@
 # Context
 
 ## Goal
-Процесс агентов и файл состояния лежат на origin/main.
+Все планы проекта лежат в `docs/PLAN-*.md`; канон — `origin/main`.
 
 ## Modified Files
-- `.cursor/rules/workflow.mdc`: канонический процесс. Коммит `dcbb4c1`.
-- `docs/CONTEXT.md`: handoff. Первый коммит файла — `cd55cc8`.
+- `docs/PLAN-*.md`: перенос из корня + новый `PLAN-android-file-picker.md`.
+- `.bb/workflows/fix-linux-black-screen.js`, `implement-mvp.js`: пути к планам в `docs/`.
 
 ## Decisions
-Коммиты делают сабагенты `acp-cursor` / `composer-2.5` / `medium`. Сначала прочие локальные изменения, затем отдельно файл правила. Сценарии в `.bb/workflows/` в репозиторий не входят.
+Имена `PLAN-<topic>.md` только под `docs/`. Корень репозитория для планов не используем. Реализация file picker — по `docs/PLAN-android-file-picker.md`, отдельным коммитом.
 
 ## Current State
-`main` и `origin/main` на `cd55cc8`. Поверх правила лежит `4613ee6` (сохранение ABI APK) и `cd55cc8`. Workflow `wfr_bd05b915-9b91-43c6-9990-2f9bcdbaa66c` запушил этот файл. Локально неотслеживаемые только `.bb/workflows/commit-context.js` и `.bb/workflows/commit-then-rule.js`.
+Планы: `android-file-picker`, `linux-black-screen`, `mvp-workflow`, `redmi-7a`. Код picker не реализован.
 
 ## Next Step
-Открытого шага нет. Следующая задача идёт по `.cursor/rules/workflow.mdc`.
+Реализация Android file picker по `docs/PLAN-android-file-picker.md`.

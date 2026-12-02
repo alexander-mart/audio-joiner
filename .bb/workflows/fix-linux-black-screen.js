@@ -8,7 +8,7 @@ export const meta = {
 };
 
 const rules =
-  "Workspace is /home/person/p/audio-joiner. Read PLAN-linux-black-screen.md and follow it. " +
+  "Workspace is /home/person/p/audio-joiner. Read docs/PLAN-linux-black-screen.md and follow it. " +
   "Do not commit, push, or edit the plan or this workflow. Do not change the frontend, Cargo.toml, Android, or add logs, a desktop wrapper, or WEBKIT_DISABLE_COMPOSITING_MODE. " +
   "Do not run sudo or dpkg.";
 
