@@ -7,7 +7,7 @@ alwaysApply: true
 
 # Context & Memory Management Rules
 
-1. **Single Source of Truth:** Project state lives in `docs/CONTEXT.md`. Whenever the user starts a task with "continue", "from context", or references previous work, read `.cursor/CONTEXT.md` first before exploring the codebase.
+1. **Single Source of Truth:** Project state lives in `docs/CONTEXT.md`. Whenever the user starts a task with "continue", "from context", or references previous work, read `docs/CONTEXT.md` first before exploring the codebase.
 2. **Token Efficiency:**
    - Never output full file contents in chat when modifying a few lines—apply edits directly to files and provide a concise summary (max 3–5 sentences).
    - Delegate broad codebase searches, test runs, or long log analyses to subagents to keep the main conversation window clean.
