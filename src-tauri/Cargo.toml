@@ -1,6 +1,6 @@
 [package]
 name = "audio-joiner"
-version = "0.1.2"
+version = "0.1.3"
 description = "Local voice-memo joiner"
 authors = []
 edition = "2021"

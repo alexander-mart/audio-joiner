@@ -64,16 +64,16 @@ class AudioJoinerPlugin(private val activity: Activity) : Plugin(activity) {
     @ActivityCallback
     private fun pickAudioFilesResult(invoke: Invoke, result: ActivityResult) {
         if (result.resultCode == Activity.RESULT_CANCELED) {
-            invoke.resolve(JSArray())
+            invoke.resolveObject(JSArray())
             return
         }
         if (result.resultCode != Activity.RESULT_OK) {
-            invoke.resolve(JSArray())
+            invoke.resolveObject(JSArray())
             return
         }
         val uris = urisFromPickerResult(result.data)
         if (uris.isEmpty()) {
-            invoke.resolve(JSArray())
+            invoke.resolveObject(JSArray())
             return
         }
         Thread {
@@ -83,7 +83,7 @@ class AudioJoinerPlugin(private val activity: Activity) : Plugin(activity) {
                 for (path in paths) {
                     arr.put(path)
                 }
-                activity.runOnUiThread { invoke.resolve(arr) }
+                activity.runOnUiThread { invoke.resolveObject(arr) }
             } catch (e: PickerImportException) {
                 activity.runOnUiThread {
                     toast(e.userMessage)
