@@ -34,9 +34,20 @@ pub struct AudioPipeline;
 
 impl AudioPipeline {
     /// Import probe: title, ISO `recorded_at`, duration, and content hash.
-    pub fn inspect_import(path: &std::path::Path) -> AudioResult<(ImportMetadata, i64, String)> {
+    ///
+    /// `duration_ms` skips ffprobe. Android has no ffprobe; MediaExtractor supplies the value.
+    pub fn inspect_import(
+        path: &std::path::Path,
+        duration_ms: Option<i64>,
+    ) -> AudioResult<(ImportMetadata, i64, String)> {
         let meta = probe_import_metadata(path)?;
-        let duration_ms = probe_duration_ms(path)?;
+        let duration_ms = match duration_ms {
+            Some(ms) if ms >= 0 => ms,
+            Some(ms) => {
+                return Err(AudioError::InvalidDuration(ms.to_string()));
+            }
+            None => probe_duration_ms(path)?,
+        };
         let hash = content_hash_sha256(path)?;
         Ok((meta, duration_ms, hash))
     }

@@ -9,8 +9,11 @@
     invokeErrorMessage,
     listInbox,
     listTopics,
+    pickAudioFilesFromDevice,
     updateNote,
   } from "$lib/api.js";
+  import { isAndroidWebView } from "$lib/platform.js";
+  import { shareImportError } from "$lib/share-status.svelte.js";
   import { formatDuration } from "$lib/format.js";
   import { useApp } from "$lib/app-context.svelte.js";
   import type { InboxItem, Topic } from "$lib/types.js";
@@ -22,7 +25,9 @@
   let newTopicName = $state("");
   let selectedTopicId = $state<string | null>(null);
   let busy = $state(false);
+  let picking = $state(false);
   let error = $state<string | null>(null);
+  const android = isAndroidWebView();
 
   /** Per-row draft values keyed by inbox id */
   let titleDrafts = $state<Record<string, string>>({});
@@ -112,6 +117,23 @@
     e.preventDefault();
   }
 
+  async function chooseFiles() {
+    if (!android || picking || busy) return;
+    picking = true;
+    error = null;
+    try {
+      const paths = await pickAudioFilesFromDevice();
+      if (paths.length > 0) {
+        await importFiles(paths);
+        await load();
+      }
+    } catch (e) {
+      error = invokeErrorMessage(e, "Could not import files");
+    } finally {
+      picking = false;
+    }
+  }
+
   async function saveInboxTitle(itemId: string) {
     const t = (titleDrafts[itemId] ?? "").trim();
     const item = inbox.find((i) => i.id === itemId);
@@ -167,18 +189,27 @@
     </p>
   </div>
 
-  {#if error}
-    <p class="text-sm text-red-600" role="alert">{error}</p>
+  {#if error || shareImportError()}
+    <p class="text-sm text-red-600" role="alert">{error ?? shareImportError()}</p>
   {/if}
 
-  <div
-    class="border-border rounded-lg border border-dashed p-6 text-center"
-    ondragover={onDragOver}
-    role="region"
-    aria-label="Drop audio files"
-  >
-    <p class="text-sm">Drop MP3 or M4A files here (Linux) or share from the recorder (Android).</p>
-  </div>
+  {#if android}
+    <div class="border-border flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center">
+      <p class="text-sm">Choose MP3 or M4A from storage, or share from the recorder.</p>
+      <Button variant="outline" disabled={picking || busy} onclick={chooseFiles}>
+        {picking ? "Opening…" : "Choose files"}
+      </Button>
+    </div>
+  {:else}
+    <div
+      class="border-border rounded-lg border border-dashed p-6 text-center"
+      ondragover={onDragOver}
+      role="region"
+      aria-label="Drop audio files"
+    >
+      <p class="text-sm">Drop MP3 or M4A files here.</p>
+    </div>
+  {/if}
 
   {#if inbox.length === 0}
     <p class="text-muted-foreground text-sm">No files are waiting for a topic.</p>

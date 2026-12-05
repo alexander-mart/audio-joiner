@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-pick-audio-files"
+description = "Enables the pickAudioFiles command."
+commands.allow = ["pickAudioFiles"]

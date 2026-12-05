@@ -15,7 +15,10 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
+  let builder = tauri::Builder::default();
+  #[cfg(target_os = "android")]
+  let builder = builder.plugin(android::init_audio_joiner_plugin());
+  builder
     .setup(|app| {
       let app_data = app
         .path()
@@ -48,6 +51,7 @@ pub fn run() {
       commands::list_notes,
       commands::list_inbox,
       commands::import_files,
+      commands::consume_shared_imports,
       commands::assign_inbox_to_topic,
       commands::create_topic_and_assign,
       commands::reorder_notes,

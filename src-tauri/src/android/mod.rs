@@ -4,6 +4,7 @@ mod encode;
 mod error;
 mod join;
 mod jni;
+mod plugin;
 mod share;
 
 pub use encode::{encode_mono_pcm_to_mp3, MP3_BITRATE_KBPS, SPEECH_CHANNELS};
@@ -14,3 +15,4 @@ pub use share::{
     REJECT_MESSAGE,
 };
 pub use jni::register_android_library;
+pub use plugin::init as init_audio_joiner_plugin;

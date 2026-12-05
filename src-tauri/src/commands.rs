@@ -374,15 +374,34 @@ fn validate_import_paths(paths: &[String]) -> Result<(), String> {
 pub fn import_files(
     state: State<'_, AppState>,
     paths: Vec<String>,
+    durations_ms: Option<Vec<i64>>,
+) -> Result<Vec<InboxItemDto>, String> {
+    let durations = match durations_ms {
+        Some(values) if values.len() == paths.len() => Some(values.into_iter().map(Some).collect()),
+        Some(_) => return Err("duration count does not match files".into()),
+        None => None,
+    };
+    import_files_inner(&state, paths, durations)
+}
+
+fn import_files_inner(
+    state: &AppState,
+    paths: Vec<String>,
+    durations_ms: Option<Vec<Option<i64>>>,
 ) -> Result<Vec<InboxItemDto>, String> {
     validate_import_paths(&paths)?;
+    if let Some(durations) = &durations_ms {
+        if durations.len() != paths.len() {
+            return Err("duration count does not match files".into());
+        }
+    }
 
     let inbox = state.app_data.join("inbox");
     fs::create_dir_all(&inbox).map_err(|e| e.to_string())?;
 
     let mut out = Vec::with_capacity(paths.len());
-    for path_str in paths {
-        let source = PathBuf::from(&path_str);
+    for (index, path_str) in paths.iter().enumerate() {
+        let source = PathBuf::from(path_str);
         let original_filename = source
             .file_name()
             .and_then(|n| n.to_str())
@@ -393,9 +412,13 @@ pub fn import_files(
         let dest = inbox.join(&dest_name);
         fs::copy(&source, &dest).map_err(|e| e.to_string())?;
 
+        let duration_override = durations_ms
+            .as_ref()
+            .and_then(|all| all.get(index).copied())
+            .flatten();
         let import_result = (|| -> Result<InboxItemDto, String> {
             let (meta, duration_ms, content_hash) =
-                AudioPipeline::inspect_import(&dest).map_err(|e| e.to_string())?;
+                AudioPipeline::inspect_import(&dest, duration_override).map_err(|e| e.to_string())?;
             let copy_path = dest.to_string_lossy().into_owned();
             let outcome = state
                 .db
@@ -427,6 +450,65 @@ pub fn import_files(
         out.push(import_result.unwrap());
     }
     Ok(out)
+}
+
+const SHARED_IMPORT_QUEUE: &str = "pending-share.json";
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum SharedQueueItem {
+    Path(String),
+    Meta {
+        path: String,
+        #[serde(rename = "durationMs")]
+        duration_ms: Option<i64>,
+    },
+}
+
+/// Imports files the Android share activity copied and listed in `pending-share.json`.
+#[tauri::command]
+pub fn consume_shared_imports(state: State<'_, AppState>) -> Result<Vec<InboxItemDto>, String> {
+    consume_shared_imports_from(&state)
+}
+
+pub fn consume_shared_imports_from(state: &AppState) -> Result<Vec<InboxItemDto>, String> {
+    let queue = state.app_data.join(SHARED_IMPORT_QUEUE);
+    if !queue.is_file() {
+        return Ok(Vec::new());
+    }
+    let raw = fs::read_to_string(&queue).map_err(|e| e.to_string())?;
+    let items: Vec<SharedQueueItem> = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+    if items.is_empty() {
+        let _ = fs::remove_file(&queue);
+        return Ok(Vec::new());
+    }
+
+    let mut paths = Vec::with_capacity(items.len());
+    let mut durations = Vec::with_capacity(items.len());
+    for item in items {
+        match item {
+            SharedQueueItem::Path(path) => {
+                paths.push(path);
+                durations.push(None);
+            }
+            SharedQueueItem::Meta { path, duration_ms } => {
+                paths.push(path);
+                durations.push(duration_ms);
+            }
+        }
+    }
+
+    if let Err(err) = validate_import_paths(&paths) {
+        let _ = fs::remove_file(&queue);
+        return Err(err);
+    }
+
+    let imported = import_files_inner(state, paths.clone(), Some(durations))?;
+    for path in &paths {
+        let _ = fs::remove_file(path);
+    }
+    fs::remove_file(&queue).map_err(|e| e.to_string())?;
+    Ok(imported)
 }
 
 fn normalize_update_title(title: Option<String>) -> Option<String> {
@@ -764,5 +846,58 @@ mod tests {
         assert!(bare.is_err());
         let bad = normalize_update_recorded_at(Some("yesterday".into()));
         assert!(bad.is_err());
+    }
+
+    fn temp_app_dir() -> PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("audio-joiner-share-{nanos}"));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn test_state(dir: &Path) -> AppState {
+        AppState {
+            db: Database::open(dir).unwrap(),
+            app_data: dir.to_path_buf(),
+            chunk_limit: Mutex::new(DEFAULT_CHUNK_LIMIT_MINUTES),
+        }
+    }
+
+    #[test]
+    fn consume_shared_imports_mp3_creates_inbox_and_removes_queue() {
+        let dir = temp_app_dir();
+        let source = dir.join("20261205_120000.mp3");
+        fs::write(&source, b"not a real mp3").unwrap();
+        let queue = dir.join(SHARED_IMPORT_QUEUE);
+        fs::write(
+            &queue,
+            serde_json::json!([{ "path": source, "durationMs": 1500 }]).to_string(),
+        )
+        .unwrap();
+
+        let state = test_state(&dir);
+        let imported = consume_shared_imports_from(&state).unwrap();
+        assert_eq!(imported.len(), 1);
+        assert!(!queue.exists());
+        assert!(!source.exists());
+        assert_eq!(state.db.list_inbox().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn consume_shared_imports_rejects_other_extension_without_inbox_row() {
+        let dir = temp_app_dir();
+        let source = dir.join("voice.wav");
+        fs::write(&source, b"wav").unwrap();
+        let queue = dir.join(SHARED_IMPORT_QUEUE);
+        fs::write(&queue, serde_json::json!([source]).to_string()).unwrap();
+
+        let state = test_state(&dir);
+        let err = consume_shared_imports_from(&state).unwrap_err();
+        assert!(err.contains("Only MP3"));
+        assert!(state.db.list_inbox().unwrap().is_empty());
+        assert!(!queue.exists());
     }
 }

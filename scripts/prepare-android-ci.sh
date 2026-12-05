@@ -48,6 +48,27 @@ if ! grep -q share_reject_generic "$STRINGS"; then
   mv "$STRINGS.tmp" "$STRINGS"
 fi
 
+THEMES=src-tauri/gen/android/app/src/main/res/values/themes.xml
+if ! grep -q 'Theme.AudioJoiner.Share' "$THEMES"; then
+  python3 - "$THEMES" <<'PY'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+text = path.read_text()
+style = """
+    <style name="Theme.AudioJoiner.Share" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+    </style>
+"""
+needle = "</resources>"
+if needle not in text:
+    raise SystemExit("themes.xml has no </resources>")
+path.write_text(text.replace(needle, style + needle, 1))
+PY
+fi
+
 MANIFEST=src-tauri/gen/android/app/src/main/AndroidManifest.xml
 if ! grep -q ShareReceiveActivity "$MANIFEST"; then
   python3 - "$MANIFEST" <<'PY'
@@ -59,9 +80,8 @@ activity = """
             android:name=".ShareReceiveActivity"
             android:exported="true"
             android:excludeFromRecents="true"
-            android:launchMode="singleTask"
-            android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.AudioJoiner.Share">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

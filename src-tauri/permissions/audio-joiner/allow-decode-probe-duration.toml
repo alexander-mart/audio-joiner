@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-decode-probe-duration"
+description = "Enables the decodeProbeDuration command."
+commands.allow = ["decodeProbeDuration"]

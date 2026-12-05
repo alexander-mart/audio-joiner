@@ -3,5 +3,10 @@
   "identifier": "default",
   "description": "Default capability for desktop and mobile webviews",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    "audio-joiner:allow-pick-audio-files",
+    "audio-joiner:allow-take-pending-share-imports",
+    "audio-joiner:allow-decode-probe-duration"
+  ]
 }

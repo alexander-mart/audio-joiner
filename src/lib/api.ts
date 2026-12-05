@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { isAndroidWebView } from "$lib/platform.js";
 import type {
   AppSettings,
   ChunkSegment,
@@ -80,7 +81,29 @@ export async function buildJoin(
 }
 
 export async function importFiles(paths: string[]): Promise<InboxItem[]> {
+  // Android has no ffprobe. MediaExtractor measures each file before Rust stores it.
+  if (isAndroidWebView() && paths.length > 0) {
+    const durationsMs: number[] = [];
+    for (const path of paths) {
+      const probe = await invoke<{ durationMs: number }>(
+        "plugin:audio-joiner|decodeProbeDuration",
+        { path },
+      );
+      durationsMs.push(probe.durationMs);
+    }
+    return invoke<InboxItem[]>("import_files", { paths, durationsMs });
+  }
   return invoke<InboxItem[]>("import_files", { paths });
+}
+
+/** Reads the on-disk share queue, imports those files, and clears the queue. */
+export async function consumeSharedImports(): Promise<InboxItem[]> {
+  return invoke<InboxItem[]>("consume_shared_imports");
+}
+
+/** Opens the system document picker on Android; returns local paths ready for `importFiles`. */
+export async function pickAudioFilesFromDevice(): Promise<string[]> {
+  return invoke<string[]>("plugin:audio-joiner|pickAudioFiles");
 }
 
 export async function updateNote(

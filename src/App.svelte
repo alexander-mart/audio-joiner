@@ -7,6 +7,9 @@
   import Topic from "$lib/screens/Topic.svelte";
   import Topics from "$lib/screens/Topics.svelte";
   import { setAppContext, type AppScreen } from "$lib/app-context.svelte.js";
+  import { consumeSharedImports, invokeErrorMessage } from "$lib/api.js";
+  import { setShareImportError } from "$lib/share-status.svelte.js";
+  import { onMount } from "svelte";
 
   let screen = $state<AppScreen>("topics");
   let selectedTopicId = $state<string | null>(null);
@@ -25,6 +28,29 @@
   function bumpRefresh() {
     refreshKey += 1;
   }
+
+  async function consumeShares() {
+    try {
+      const items = await consumeSharedImports();
+      setShareImportError(null);
+      if (items.length > 0) {
+        navigate("assign");
+        bumpRefresh();
+      }
+    } catch (e) {
+      setShareImportError(invokeErrorMessage(e, "Could not import shared files"));
+      navigate("assign");
+    }
+  }
+
+  onMount(() => {
+    void consumeShares();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void consumeShares();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  });
 
   setAppContext({
     navigate,

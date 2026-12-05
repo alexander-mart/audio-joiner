@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-take-pending-share-imports"
+description = "Enables the takePendingShareImports command."
+commands.allow = ["takePendingShareImports"]
