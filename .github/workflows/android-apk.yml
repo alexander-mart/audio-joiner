@@ -109,21 +109,21 @@ jobs:
             test -s "$out"
             ls -lh "$src" "$out"
           }
-          sign_one "$RUNNER_TEMP/armv7-unsigned.apk" "$RUNNER_TEMP/audio-joiner-0.1.1-armeabi-v7a.apk"
-          sign_one "$RUNNER_TEMP/arm64-unsigned.apk" "$RUNNER_TEMP/audio-joiner-0.1.1-arm64-v8a.apk"
-          echo "armv7=$RUNNER_TEMP/audio-joiner-0.1.1-armeabi-v7a.apk" >> "$GITHUB_OUTPUT"
-          echo "arm64=$RUNNER_TEMP/audio-joiner-0.1.1-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
+          sign_one "$RUNNER_TEMP/armv7-unsigned.apk" "$RUNNER_TEMP/audio-joiner-0.1.2-armeabi-v7a.apk"
+          sign_one "$RUNNER_TEMP/arm64-unsigned.apk" "$RUNNER_TEMP/audio-joiner-0.1.2-arm64-v8a.apk"
+          echo "armv7=$RUNNER_TEMP/audio-joiner-0.1.2-armeabi-v7a.apk" >> "$GITHUB_OUTPUT"
+          echo "arm64=$RUNNER_TEMP/audio-joiner-0.1.2-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
 
       - name: Publish the APK
         if: steps.cloud.outputs.skip != 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.1' }}
-          name: Audio Joiner ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.1' }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.2' }}
+          name: Audio Joiner ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.2' }}
           body: |
-            Audio Joiner 0.1.1.
+            Audio Joiner 0.1.2.
 
-            Redmi 7A (32-bit Android 10) needs audio-joiner-0.1.1-armeabi-v7a.apk. 64-bit phones need audio-joiner-0.1.1-arm64-v8a.apk. Native libraries are compressed so Android 10 can install the package. A later build uses a new key, so Android will ask to remove this install before an update. Tests are not part of this build.
+            Redmi 7A (32-bit Android 10) needs audio-joiner-0.1.2-armeabi-v7a.apk. 64-bit phones need audio-joiner-0.1.2-arm64-v8a.apk. This build adds the system file picker and imports recordings shared from the recorder into the inbox. Native libraries are compressed so Android 10 can install the package. A later build uses a new key, so Android will ask to remove this install before an update. Tests are not part of this build.
           files: |
             ${{ steps.apk.outputs.armv7 }}
             ${{ steps.apk.outputs.arm64 }}

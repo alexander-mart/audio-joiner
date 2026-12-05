@@ -11,7 +11,7 @@
 Имена `PLAN-<topic>.md` только под `docs/`. Корень репозитория для планов не используем. Реализация file picker — по `docs/PLAN-android-file-picker.md`, отдельным коммитом.
 
 ## Current State
-Планы: `android-file-picker`, `linux-black-screen`, `mvp-workflow`, `redmi-7a`. Код picker не реализован.
+Планы: `android-file-picker`, `linux-black-screen`, `mvp-workflow`, `redmi-7a`. Android file picker и приём из диктофона реализованы. Длительность на Android берётся из MediaExtractor: у платформы нет ffprobe. Очередь шаринга — `pending-share.json` в `app_data_dir`. Версия релиза 0.1.2.
 
 ## Next Step
-Реализация Android file picker по `docs/PLAN-android-file-picker.md`.
+Проверить на Redmi 7A APK `audio-joiner-0.1.2-armeabi-v7a.apk`: выбор файлов, отмена picker, шаринг MP3 из диктофона, дедуп по хешу. Перед установкой удалить предыдущую сборку: ключ подписи каждый раз новый.
